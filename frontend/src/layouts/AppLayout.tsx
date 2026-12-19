@@ -1,4 +1,5 @@
 ﻿import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Activity,
@@ -6,9 +7,11 @@ import {
   CloudSun,
   LayoutDashboard,
   Menu,
+  Moon,
   PanelLeft,
   RadioTower,
   RefreshCw,
+  Sun,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -32,6 +35,21 @@ export type Workspace = {
 }
 
 export function AppLayout() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('skyguard-theme') === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('skyguard-theme', theme)
+    } catch {
+      // Appearance remains adjustable without writable storage.
+    }
+  }, [theme])
   const reduced = useReducedMotion()
   const { pathname } = useLocation()
   const [filters, setFilters] = useState({
@@ -158,6 +176,21 @@ export function AppLayout() {
                   : 'Simulation'
               : source}
           </div>
+          <button
+            className="theme-toggle"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            <motion.span
+              key={theme}
+              initial={reduced ? false : { opacity: 0, rotate: -45, scale: 0.75 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+            >
+              {theme === 'dark' ? <Sun /> : <Moon />}
+            </motion.span>
+          </button>
           <button
             aria-label="Refresh dashboard"
             disabled={loading}
