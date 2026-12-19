@@ -73,6 +73,9 @@ function Window({ detail, data, close, inspect, chooseStation }: Props) {
     dialog.showModal()
     return () => dialog.close()
   }, [])
+  useEffect(() => {
+    ref.current?.querySelector('button')?.focus()
+  }, [detail])
   if (!detail) return null
   const station = detail !== 'alerts' && 'id' in detail ? detail : null
   const alert = detail !== 'alerts' && 'title' in detail ? detail : null

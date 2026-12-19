@@ -16,7 +16,9 @@ import { CityMap, CountUp, Diagnosis } from '../components/Network'
 function Stations({ data, inspect }: Workspace) {
   const [query, search] = useState('')
   const [params, setParams] = useSearchParams()
-  const status = params.get('status') || ''
+  const statuses = new Set(data.stations.map((s) => s.status))
+  const requested = params.get('status') || ''
+  const status = statuses.has(requested) ? requested : ''
   const filter = (value: string) =>
     setParams(value ? { status: value } : {}, { replace: true })
   const rows = data.stations.filter(
@@ -47,7 +49,7 @@ function Stations({ data, inspect }: Workspace) {
           onChange={(e) => filter(e.target.value)}
         >
           <option value="">All statuses</option>
-          {[...new Set(data.stations.map((s) => s.status))].map((s) => (
+          {[...statuses].map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
@@ -63,7 +65,7 @@ function Stations({ data, inspect }: Workspace) {
               'Last seen',
               '',
             ].map((h) => (
-              <th key={h}>{h}</th>
+              <th key={h}>{h || <span className="sr-only">Details</span>}</th>
             ))}
           </tr>
         </thead>
@@ -91,7 +93,13 @@ function Stations({ data, inspect }: Workspace) {
               </td>
               <td>
                 <div className={'score ' + s.status}>
-                  <meter key={s.health} min="0" max="100" value={s.health} />
+                  <meter
+                    aria-label={s.name + ' health'}
+                    key={s.health}
+                    min="0"
+                    max="100"
+                    value={s.health}
+                  />
                   {s.health}%
                 </div>
               </td>
@@ -272,7 +280,13 @@ function Anomalies({
               onChange={(e) => setSeverity(e.target.value)}
             >
               <option value="">All severities</option>
-              {[...new Set(data.alerts.map((a) => a.severity))].map((s) => (
+              {[
+                ...new Set(
+                  [...data.alerts.map((a) => a.severity), severity].filter(
+                    Boolean,
+                  ),
+                ),
+              ].map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
