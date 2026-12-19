@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyGuard AI — AWS Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">⌁</span><span>SkyGuard<em>AI</em></span></a>
+    <p class="workspace">MONITORING CONSOLE</p>
+    <nav><a class="active" href="#overview"><span>▦</span> Overview</a><a href="#stations"><span>⌖</span> Stations</a><a href="#alerts"><span>◉</span> Alerts <b>3</b></a><a href="#insights"><span>✦</span> AI Insights</a></nav>
+    <div class="sidebar-bottom"><div class="edge"><span class="pulse"></span><div><strong>Edge network online</strong><small>82 ms median latency</small></div></div><div class="user"><div class="avatar">AY</div><div><strong>Team SkyGuard</strong><small>Admin workspace</small></div></div></div>
+  </aside>
+  <main>
+    <header><div><p class="eyebrow">LIVE WEATHER INTELLIGENCE</p><h1>Good morning, team.</h1><p class="sub">Here’s the health of your weather sensor network.</p></div><div class="header-actions"><span class="live"><i></i> LIVE DATA</span><button class="period">Last 2 hours⌄</button><button class="refresh" id="refresh">↻</button></div></header>
+    <section class="metrics" id="metrics"></section>
+    <section class="grid-primary" id="overview"><article class="panel trend"><div class="panel-head"><div><h2>Network readings</h2><p>Median value across active stations</p></div><div class="legend"><span class="temp">● Temperature</span><span class="press">● Pressure</span><span class="humid">● Humidity</span></div></div><div class="chart-wrap"><svg id="chart" viewBox="0 0 760 250" preserveAspectRatio="none"></svg></div></article><article class="panel investigation" id="insights"></article></section>
+    <section class="section-title"><div><p class="eyebrow">STATION FLEET</p><h2>Network health</h2></div><button class="ghost">View all stations →</button></section>
+    <section class="station-grid" id="stations"></section>
+    <section class="lower" id="alerts"><article class="panel alert-panel"><div class="panel-head"><div><h2>Priority alerts</h2><p>Actionable anomalies ranked by impact</p></div><button class="ghost">Alert history →</button></div><div id="alert-list"></div></article><article class="panel map"><div class="panel-head"><div><h2>Spatial correlation</h2><p>Neighbouring station context</p></div><span class="map-label">5 STATIONS</span></div><div class="map-field"><div class="gridlines"></div><div class="road one"></div><div class="road two"></div><span class="pin healthy p1">●<label>AWS-01</label></span><span class="pin warning p2">●<label>AWS-02</label></span><span class="pin critical p3">●<label>AWS-03</label></span><span class="pin warning p4">●<label>AWS-04</label></span><span class="pin healthy p5">●<label>AWS-05</label></span><div class="map-note">The isolated red node is inconsistent with local conditions.</div></div></article></section>
+  </main>
+  <div class="toast" id="toast">Dashboard refreshed with live inference</div>
+  <script src="app.js"></script>
+</body></html>
