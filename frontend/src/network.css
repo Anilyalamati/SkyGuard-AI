@@ -1,0 +1,444 @@
+:root {
+  --ink: #10233b;
+  --teal: #007b72;
+  --line: #dce4ec;
+  --ivory: #f2f6fa;
+  --muted: #536b81;
+  --copper: #e06143;
+}
+aside {
+  background: linear-gradient(158deg, #101e36, #0b182c 65%, #0a2637);
+}
+.brand svg,
+.brand em {
+  color: #51e6cf;
+  font-style: normal;
+}
+nav i {
+  background: #174351;
+  box-shadow: inset 3px 0 #46e1c9;
+}
+nav a.active {
+  color: #8ef6e2;
+}
+nav b {
+  background: #ff806224;
+  color: #ffb099;
+}
+header {
+  height: 68px;
+}
+.network-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 1570px;
+  margin: auto;
+  padding: 18px var(--pad) 0;
+  flex-wrap: wrap;
+}
+.network-controls label {
+  position: relative;
+  min-width: 0;
+}
+.network-controls label svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  color: var(--teal);
+  pointer-events: none;
+}
+.network-controls select,
+.network-controls button {
+  border-radius: 9px;
+  height: 38px;
+  font-size: 12px;
+  font-weight: 570;
+}
+.network-controls select {
+  padding-left: 33px;
+  max-width: 100%;
+}
+.network-controls button {
+  margin-left: auto;
+  background: #102a41;
+  color: white;
+  padding: 0 15px;
+}
+.network-controls button:hover {
+  background: var(--teal);
+}
+.content {
+  padding-top: 18px;
+  gap: 18px;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 19px;
+  padding: 32px 36px;
+  background:
+    radial-gradient(ellipse at 75% 110%, #0f6171, transparent 58%),
+    linear-gradient(115deg, #0c1d36 21%, #103954);
+  box-shadow: 0 8px 24px #0b244215;
+}
+.hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#93d8f30c 1px, transparent 1px),
+    linear-gradient(90deg, #93d8f30c 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.eyeline {
+  font:
+    600 11px/1.6 'Inter Variable',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  color: #77eddd;
+}
+.hero h2 {
+  font-size: clamp(32px, 3.2vw, 50px);
+  letter-spacing: -1.8px;
+  line-height: 1.2;
+  margin-top: 6px;
+  font-weight: 620;
+}
+.hero p {
+  color: #b5cbdc;
+}
+.stats {
+  margin-top: 27px;
+}
+.stats a {
+  gap: 5px;
+  padding-inline: 22px;
+}
+.stats a > span {
+  color: #d5e7f2;
+}
+.stats strong span {
+  font: inherit;
+  color: white;
+}
+.stats a:hover strong span {
+  text-decoration: none;
+}
+.stats a:nth-child(2) strong span {
+  color: #62f3ce;
+}
+.stats a:last-child strong span {
+  color: #ffb492;
+}
+.city-map {
+  position: absolute;
+  right: -2%;
+  top: 0;
+  width: 55%;
+  height: 100%;
+  z-index: 0;
+}
+.city-map canvas {
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 30%,
+    #000 80%,
+    transparent
+  );
+}
+.city-map button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  justify-content: center;
+}
+.city-map button:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #72ffe3;
+  box-shadow:
+    0 0 0 3px #39ebd32b,
+    0 0 10px #51f6d9;
+}
+.city-map button span {
+  position: absolute;
+  left: 19px;
+  display: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  background: #07203cef;
+  padding: 5px 9px;
+  border: 1px solid #a6ebfd4d;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.city-map button:is(:hover, :focus-visible, [aria-pressed='true']) span {
+  display: block;
+}
+.city-map button[aria-pressed='true']:before {
+  background: white;
+  box-shadow: 0 0 0 5px #02c6a5;
+  width: 9px;
+  height: 9px;
+}
+.city-map button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #55ffe6;
+  border-radius: 50%;
+  animation: ripple 2.4s infinite;
+  pointer-events: none;
+}
+.city-map button:is(:hover, :focus-visible) {
+  z-index: 3;
+}
+.city-map button[aria-pressed='true'] {
+  z-index: 2;
+}
+.city-map button[aria-pressed='true'] span {
+  background: #081e38;
+  transform: translateY(-18px);
+}
+.sensor-id {
+  font-size: 11px;
+  color: var(--teal);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.model {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.model > div > b {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+.effect {
+  display: grid;
+  grid-template-columns: 90px 1fr 45px;
+  align-items: center;
+  font-size: 12px;
+  gap: 10px;
+  margin: 5px 0;
+  text-transform: capitalize;
+}
+.effect div {
+  background: #dbe9ed;
+  border-radius: 6px;
+}
+.effect i {
+  display: block;
+  height: 6px;
+  background: #098f86;
+  border-radius: 6px;
+}
+.effect b {
+  text-align: right;
+}
+@media (max-width: 780px) {
+  .model {
+    grid-template-columns: 1fr;
+  }
+  .sensor-id {
+    display: none;
+  }
+}
+.city-map button:is(:hover, :focus-visible) span {
+  background: white;
+  color: #0f233c;
+}
+.city-map button[aria-label='Select Guwahati'] span {
+  left: auto;
+  right: 18px;
+}
+@keyframes ripple {
+  from {
+    transform: scale(0.5);
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+.pair {
+  gap: 18px;
+}
+.panel,
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px #0d2f5105;
+}
+.legend {
+  margin: 0 22px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.legend span:before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-top: 2px solid var(--teal);
+}
+.legend span + span:before {
+  border-top: 2px dashed #8971d9;
+}
+.legend small {
+  margin-left: auto;
+}
+.diagnostic {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr auto;
+  gap: 30px;
+  align-items: center;
+  padding: 24px;
+  background: linear-gradient(105deg, #fff, #effbf9);
+}
+.diagnostic .eyeline {
+  color: var(--teal);
+  letter-spacing: 0.9px;
+}
+.diagnostic h2 {
+  margin: 6px 0;
+  font-size: 21px;
+}
+.diagnostic p,
+.signal,
+.scores {
+  font-size: 12px;
+  color: var(--muted);
+}
+.diagnostic strong,
+.diagnostic h3 {
+  display: block;
+  font-weight: 620;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.signal span {
+  margin-right: auto;
+}
+.signal meter {
+  display: block;
+  width: 25%;
+  accent-color: var(--teal);
+}
+.scores {
+  display: grid;
+  gap: 10px;
+}
+.scores b {
+  display: block;
+  color: var(--ink);
+  font-size: 19px;
+}
+@media (max-width: 1100px) {
+  .network-controls {
+    gap: 6px;
+  }
+  .hero {
+    padding: 25px;
+  }
+  .stats a {
+    padding-inline: 14px;
+  }
+  .diagnostic {
+    grid-template-columns: 1fr 1fr;
+  }
+  .scores {
+    display: flex;
+    gap: 24px;
+  }
+}
+@media (max-width: 780px) {
+  .network-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .network-controls select,
+  .network-controls button {
+    width: 100%;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .hero {
+    padding: 20px 16px 0;
+  }
+  .city-map {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.55;
+    order: 1;
+    right: 0;
+    margin-top: 12px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+  .stats {
+    margin-top: 18px;
+  }
+  .stats a {
+    padding-inline: 10px;
+  }
+  .diagnostic {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 18px;
+  }
+  .legend {
+    gap: 8px;
+    margin-inline: 14px;
+  }
+  .city-map button span {
+    font-size: 10px;
+    padding: 3px;
+  }
+  .city-map button[aria-label='Select Visakhapatnam'] span {
+    left: auto;
+    right: 18px;
+  }
+}
+@media (min-width: 1500px) {
+  .city-map {
+    width: 49%;
+    right: 2%;
+  }
+  .hero {
+    padding-block: 42px;
+  }
+}

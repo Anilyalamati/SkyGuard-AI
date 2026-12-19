@@ -15,6 +15,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useDashboard, type Alert, type Station } from '../hooks/useDashboard'
 import { Details } from '../components/Details'
+import { NetworkControls } from '../components/Network'
 
 const items = [
   ['Overview', '/', LayoutDashboard],
@@ -26,12 +27,21 @@ const items = [
 export type Workspace = {
   data: NonNullable<ReturnType<typeof useDashboard>['data']>
   inspect: (item: Station | Alert) => void
+  chooseCity?: (city: string) => void
+  chooseStation?: (station: string) => void
 }
 
 export function AppLayout() {
   const reduced = useReducedMotion()
   const { pathname } = useLocation()
-  const { data, source, loading, refresh, notice } = useDashboard()
+  const [filters, setFilters] = useState({
+    city: 'Hyderabad',
+    scenario: 'auto',
+    station: '',
+  })
+  const { data, source, loading, refresh, notice } = useDashboard(
+    new URLSearchParams(filters).toString(),
+  )
   const [collapsed, collapse] = useState(false)
   const [open, showMenu] = useState(false)
   const [detail, inspect] = useState<Station | Alert | 'alerts' | null>(null)
@@ -70,7 +80,9 @@ export function AppLayout() {
       <aside id="sidebar">
         <div className="brand">
           <CloudSun size={34} />
-          <span>SkyGuard</span>
+          <span>
+            SkyGuard <em>AI</em>
+          </span>
           <button
             className="mobile"
             aria-label="Close menu"
@@ -125,7 +137,13 @@ export function AppLayout() {
           </h1>
           <div className="source" title={data?.updated_at}>
             <i className={source === 'Connected' ? 'Healthy' : ''} />
-            {source}
+            {source === 'Connected'
+              ? data?.data_source === 'live'
+                ? 'Uploaded telemetry'
+                : data?.data_source === 'weather'
+                  ? 'Weather model'
+                  : 'Simulation'
+              : source}
           </div>
           <button
             aria-label="Refresh dashboard"
@@ -143,13 +161,16 @@ export function AppLayout() {
             {!!data?.alerts.length && <i />}
           </button>
         </header>
+        {data && (
+          <NetworkControls data={data} filters={filters} update={setFilters} />
+        )}
         {data && source !== 'Connected' && (
           <div className="offline" role="status">
             <span>
               {source === 'Demo snapshot'
                 ? 'API unavailable. Using demo data.'
                 : 'Connection lost. Showing the last update.'}{' '}
-              Automatic retry every 30 seconds.
+              Automatic retry every 10 seconds.
             </span>
             <button disabled={loading} onClick={() => refresh(true)}>
               {loading ? 'Connecting...' : 'Retry now'}
@@ -163,7 +184,16 @@ export function AppLayout() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: 'easeOut' }}
           >
-            <Outlet context={{ data, inspect }} />
+            <Outlet
+              context={{
+                data,
+                inspect,
+                chooseStation: (station: string) =>
+                  setFilters({ ...filters, station }),
+                chooseCity: (city: string) =>
+                  setFilters({ ...filters, city, station: '' }),
+              }}
+            />
           </motion.div>
         ) : (
           <div
@@ -213,6 +243,7 @@ export function AppLayout() {
       </main>
       {data && (
         <Details
+          chooseStation={(station) => setFilters({ ...filters, station })}
           detail={detail}
           data={data}
           close={() => inspect(null)}

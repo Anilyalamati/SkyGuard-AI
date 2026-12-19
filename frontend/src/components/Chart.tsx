@@ -18,19 +18,32 @@ export function Chart({
   expanded: boolean
 }) {
   const duration = useReducedMotion() ? 0 : 0.35
-  const [active, select] = useState(0)
+  const fault = data.investigation?.fault.toLowerCase() ?? ''
+  const [active, select] = useState(
+    fault.includes('pressure') ? 1 : fault.includes('humidity') ? 2 : 0,
+  )
   const [count, range] = useState(24)
   const [hover, focus] = useState<number>()
   const series = data.series.slice(-count)
   const [key, label, unit] = metrics[active]
   const values = series.map((row) => row[key])
+  const peers = series.map(
+    (row) =>
+      (row as typeof row & { nearby?: Partial<typeof data.readings> }).nearby?.[
+        key
+      ],
+  )
+  const scale = [
+    ...values,
+    ...peers.filter((v): v is number => typeof v === 'number'),
+  ]
   const step = Math.max(
     1,
-    Math.ceil((Math.max(...values) - Math.min(...values) + 1) / 4),
+    Math.ceil((Math.max(...scale) - Math.min(...scale) + 1) / 4),
   )
   const bottom =
-    Math.floor(Math.min(...values)) -
-    Math.floor((step * 4 - Math.max(...values) + Math.min(...values)) / 2)
+    Math.floor(Math.min(...scale)) -
+    Math.floor((step * 4 - Math.max(...scale) + Math.min(...scale)) / 2)
   const x = (i: number) => (i * 100) / Math.max(1, series.length - 1)
   const y = (value: number) => 100 - ((value - bottom) * 25) / step
   const path = values
@@ -41,7 +54,12 @@ export function Chart({
   return (
     <section className="panel chart">
       <div className="heading">
-        <h2>Sensor trends</h2>
+        <h2>
+          Sensor trends{' '}
+          {data.selected && (
+            <small className="sensor-id">{data.selected}</small>
+          )}
+        </h2>
         {!expanded && <Link to="/telemetry">Compare</Link>}
         <select
           aria-label="Time range"
@@ -51,9 +69,11 @@ export function Chart({
             focus(undefined)
           }}
         >
-          <option value="24">Last 2 hours</option>
-          <option value="12">Last hour</option>
-          <option value="6">Last 30 min</option>
+          {[24, 12, 6].map((n) => (
+            <option key={n} value={n}>
+              {n} samples
+            </option>
+          ))}
         </select>
       </div>
       <div className="metrics">
@@ -142,8 +162,22 @@ export function Chart({
               animate={{ pathLength: 1, d: path }}
               transition={{ duration }}
               fill="none"
-              stroke="#377570"
+              stroke="#008e85"
               strokeWidth="2.5"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={peers
+                .map((v, i) =>
+                  v == null
+                    ? ''
+                    : (peers[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + y(v),
+                )
+                .join(' ')}
+              fill="none"
+              stroke="#8971d9"
+              strokeWidth="2"
+              strokeDasharray="5 4"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
@@ -179,6 +213,21 @@ export function Chart({
         </div>
       ) : (
         <p className="empty">No readings available</p>
+      )}
+      {data.selected && (
+        <div className="legend">
+          <span>
+            {data.selected} · {values[index]}
+            {unit}
+          </span>
+          {peers[index] != null && (
+            <span>
+              Nearby median · {peers[index]}
+              {unit}
+            </span>
+          )}
+          <small>UTC</small>
+        </div>
       )}
       {expanded && series.length > 0 && (
         <table className="readings">

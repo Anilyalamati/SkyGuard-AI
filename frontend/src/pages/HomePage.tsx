@@ -3,7 +3,6 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   ChevronRight,
-  MapPin,
   RadioTower,
   Search,
   ShieldCheck,
@@ -12,6 +11,7 @@ import {
 import type { Workspace } from '../layouts/AppLayout'
 import { AlertList } from '../components/Details'
 import { Chart } from '../components/Chart'
+import { CityMap, CountUp, Diagnosis } from '../components/Network'
 
 function Stations({ data, inspect }: Workspace) {
   const [query, search] = useState('')
@@ -76,6 +76,13 @@ function Stations({ data, inspect }: Workspace) {
                   <span>
                     {s.name}
                     <small>{s.id}</small>
+                    {s.readings && (
+                      <small className="station-values">
+                        {s.readings.temperature?.toFixed(1) ?? '—'}°C ·{' '}
+                        {s.readings.pressure?.toFixed(1) ?? '—'} hPa ·{' '}
+                        {s.readings.humidity?.toFixed(1) ?? '—'}%
+                      </small>
+                    )}
                   </span>
                 </button>
               </td>
@@ -128,11 +135,29 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
     <div className="content">
       {overview && (
         <section className="hero">
-          <h2>
-            <MapPin />
-            Hyderabad network
-          </h2>
-          <p>Updated {data.updated_at}</p>
+          {data.cities && <CityMap data={data} choose={workspace.chooseCity} />}
+          <div className="eyeline">
+            India / {data.cities?.length ?? 1} city networks
+          </div>
+          <h2>{data.city ?? 'Hyderabad'}</h2>
+          <p>Sample · {data.updated_at}</p>
+          {data.data_source === 'weather' ? (
+            <a
+              className="provider"
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open-Meteo ↗ · 15 min regional estimates
+            </a>
+          ) : (
+            <p>
+              {data.weather_unavailable ? 'Weather unavailable · ' : ''}
+              {data.data_source === 'live'
+                ? 'Uploaded station readings'
+                : 'Simulation · 10 s updates'}
+            </p>
+          )}
           <div className="stats">
             <Link to="/stations">
               <span>
@@ -140,7 +165,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
                 Stations
               </span>
               <strong className="reading" key={summary.stations}>
-                {summary.stations}
+                <CountUp to={summary.stations} />
               </strong>
             </Link>
             <Link to="/stations?status=Healthy">
@@ -149,7 +174,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
                 Healthy
               </span>
               <strong className="reading" key={summary.healthy}>
-                {summary.healthy}
+                <CountUp to={summary.healthy} />
               </strong>
             </Link>
             <Link to="/anomalies">
@@ -158,7 +183,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
                 Open anomalies
               </span>
               <strong className="reading" key={summary.anomalies}>
-                {summary.anomalies}
+                <CountUp to={summary.anomalies} />
               </strong>
             </Link>
           </div>
@@ -166,12 +191,17 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
       )}
       <div className={overview ? 'pair' : 'single'}>
         {(overview || page === 'Telemetry') && (
-          <Chart data={data} expanded={!overview} />
+          <Chart
+            key={[data.city, data.selected, data.scenario].join('/')}
+            data={data}
+            expanded={!overview}
+          />
         )}
         {(overview || page === 'Anomalies') && (
           <Anomalies {...workspace} overview={overview} />
         )}
       </div>
+      {(overview || page === 'Telemetry') && <Diagnosis data={data} />}
       {(overview || page === 'Stations') && <Stations {...workspace} />}
     </div>
   )
@@ -181,9 +211,32 @@ function Anomalies({
   data,
   inspect,
   overview,
+  chooseStation,
 }: Workspace & { overview: boolean }) {
   const [severity, setSeverity] = useState('')
   const [station, setStation] = useState('')
+  if (overview && !data.alerts.length && data.stations[0]?.readings)
+    return (
+      <section className="panel comparison">
+        <div className="heading">
+          <h2>Regional readings</h2>
+          <Link to="/stations">
+            All stations <ArrowRight />
+          </Link>
+        </div>
+        {data.stations.map((s) => (
+          <button
+            key={s.id}
+            aria-pressed={data.selected === s.id}
+            onClick={() => chooseStation?.(s.id)}
+          >
+            <span>{s.name}</span>
+            <b>{s.readings?.temperature?.toFixed(1) ?? '—'}°C</b>
+            <small>{s.readings?.humidity ?? '—'}% RH</small>
+          </button>
+        ))}
+      </section>
+    )
   const alerts = overview
     ? data.alerts.slice(0, 3)
     : data.alerts.filter(
