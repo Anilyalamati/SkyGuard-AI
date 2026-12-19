@@ -1,4 +1,4 @@
-"""Fetch aligned Open-Meteo model estimates for five regional grid points."""
+"""Fetch aligned Open-Meteo model estimates for each station's real-world coordinates."""
 
 import json
 import math
@@ -8,7 +8,7 @@ from time import monotonic
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from cities import CITIES
+from cities import CITIES, network
 from engine import CHANNELS
 
 FIELDS = ("temperature_2m", "surface_pressure", "relative_humidity_2m")
@@ -17,11 +17,7 @@ LOCKS = {city: threading.Lock() for city in CITIES}
 
 
 def regional_sites(city):
-    lat, lng, *_ = CITIES[city]
-    offsets = [("North", .17, 0), ("West", 0, -.17), ("East", 0, .17),
-               ("Central", 0, 0), ("South", -.17, 0)]
-    return [(f"AWS-{i:02}", f"{city} {label}", round(lat+y, 4), round(lng+x, 4))
-            for i, (label, y, x) in enumerate(offsets, 1)]
+    return network(city)
 
 
 def fetch(city):
@@ -33,7 +29,7 @@ def fetch(city):
         "past_minutely_15": 24, "forecast_minutely_15": 1,
         "timeformat": "unixtime", "cell_selection": "nearest",
     })
-    with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=4) as response:
+    with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=10) as response:
         payload = json.load(response)
     if not isinstance(payload, list) or len(payload) != len(sites):
         raise ValueError("Missing weather locations")
