@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Activity,
@@ -44,6 +44,19 @@ export function AppLayout() {
   )
   const [collapsed, collapse] = useState(false)
   const [open, showMenu] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const closer = useRef<HTMLButtonElement>(null)
+  const title = items.find((item) => item[1] === pathname)?.[0] ?? 'Page not found'
+  useEffect(() => {
+    document.title = title + ' | SkyGuard AI'
+    window.scrollTo(0, 0)
+  }, [title])
+  useEffect(() => {
+    if (!open) return
+    closer.current?.focus()
+    const trigger = opener.current
+    return () => trigger?.focus()
+  }, [open])
   const [detail, inspect] = useState<Station | Alert | 'alerts' | null>(null)
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 961px)')
@@ -85,6 +98,7 @@ export function AppLayout() {
           </span>
           <button
             className="mobile"
+            ref={closer}
             aria-label="Close menu"
             onClick={() => showMenu(false)}
           >
@@ -125,6 +139,7 @@ export function AppLayout() {
         <header>
           <button
             className="mobile"
+            ref={opener}
             aria-controls="sidebar"
             aria-expanded={open}
             aria-label="Open navigation"
@@ -132,9 +147,7 @@ export function AppLayout() {
           >
             <Menu />
           </button>
-          <h1>
-            {items.find((item) => item[1] === pathname)?.[0] ?? 'SkyGuard'}
-          </h1>
+          <h1>{title}</h1>
           <div className="source" title={data?.updated_at}>
             <i className={source === 'Connected' ? 'Healthy' : ''} />
             {source === 'Connected'
