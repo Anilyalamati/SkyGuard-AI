@@ -112,7 +112,7 @@ function Window({ detail, data, close, inspect }: Props) {
               · {alert.station} · {alert.time}
             </p>
             <p>{alert.detail}</p>
-            {inv.station.split(' ')[0] === alert.station ? (
+            {inv?.station.split(' ')[0] === alert.station ? (
               <>
                 <h3>{inv.classification}</h3>
                 <p>{inv.reason}</p>

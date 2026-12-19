@@ -2,7 +2,22 @@
 import sample from '../services/sample.json'
 import { apiRequest } from '../services/api'
 
-export type Dashboard = typeof sample
+export type Dashboard = Omit<typeof sample, 'investigation'> & {
+  investigation?: typeof sample.investigation | null
+}
+
+// Lists in this API have a common item shape and variable length.
+function matches(value: unknown, example: unknown): boolean {
+  if (Array.isArray(example))
+    return Array.isArray(value) && value.every(item => matches(item, example[0]))
+  if (example && typeof example === 'object') {
+    if (!value || typeof value !== 'object') return false
+    return Object.entries(example).every(([key, field]) =>
+      matches((value as Record<string, unknown>)[key], field))
+  }
+  return typeof value === typeof example
+}
+const { investigation, ...dashboard } = sample
 export type Station = Dashboard['stations'][number]
 export type Alert = Dashboard['alerts'][number]
 
@@ -23,12 +38,11 @@ export function useDashboard() {
       })
       const next = result.data
       if (
-        !next.summary ||
-        !next.readings ||
-        !next.investigation ||
-        ![next.series, next.stations, next.alerts].every(Array.isArray)
+        !matches(next, dashboard) ||
+        (next.investigation != null && !matches(next.investigation, investigation))
       )
         throw Error('Invalid dashboard')
+      if (request.signal.aborted) return
       setData(next)
       setSource('Connected')
       if (manual) setNotice('Dashboard updated')

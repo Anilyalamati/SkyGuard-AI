@@ -35,11 +35,17 @@ export function AppLayout() {
   const [open, showMenu] = useState(false)
   const [detail, inspect] = useState<Station | Alert | 'alerts' | null>(null)
   useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 961px)')
+    const resetMenu = () => showMenu(false)
+    desktop.addEventListener('change', resetMenu)
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') showMenu(false)
     }
     window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('keydown', close)
+      desktop.removeEventListener('change', resetMenu)
+    }
   }, [])
   return (
     <div
@@ -118,11 +124,19 @@ export function AppLayout() {
           >
             <RefreshCw className={loading ? 'spin' : ''} />
           </button>
-          <button aria-label="Notifications" onClick={() => inspect('alerts')}>
+          <button disabled={!data} aria-label="Notifications" onClick={() => inspect('alerts')}>
             <Bell />
             {!!data?.alerts.length && <i />}
           </button>
         </header>
+        {data && source !== 'Connected' && (
+          <div className="offline" role="status">
+            <span>{source === 'Demo snapshot' ? 'API unavailable. Using demo data.' : 'Connection lost. Showing the last update.'} Automatic retry every 30 seconds.</span>
+            <button disabled={loading} onClick={() => refresh(true)}>
+              {loading ? 'Connecting...' : 'Retry now'}
+            </button>
+          </div>
+        )}
         {data ? (
           <Outlet context={{ data, inspect }} />
         ) : (

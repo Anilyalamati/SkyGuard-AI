@@ -771,3 +771,19 @@ article .list button {
     transition: none !important;
   }
 }
+
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px var(--pad);
+  background: #fff4e7;
+  color: #75401c;
+  font-size: 12px;
+}
+.offline button {
+  white-space: nowrap;
+  font-weight: 650;
+  text-decoration: underline;
+}
