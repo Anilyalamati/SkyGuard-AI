@@ -51,15 +51,27 @@ export function Chart({
     .join(' ')
   const index = Math.min(hover ?? values.length - 1, values.length - 1)
   const current = series[index]
+  const selectedStation = data.stations.find((s) => s.id === data.selected)
   return (
     <section className="panel chart">
       <div className="heading">
-        <h2>
-          Sensor trends{' '}
-          {data.selected && (
-            <small className="sensor-id">{data.selected}</small>
-          )}
-        </h2>
+        <div className="chart-title">
+          <h2>
+            Sensor trends{' '}
+            {data.selected && (
+              <small className="sensor-id">
+                {selectedStation
+                  ? `${data.selected} · ${selectedStation.name}`
+                  : data.selected}
+              </small>
+            )}
+          </h2>
+          <p className="chart-subtitle">
+            {data.city ?? 'Hyderabad'}
+            {selectedStation ? ` · ${selectedStation.name}` : ''} ·{' '}
+            {series.length} samples · UTC
+          </p>
+        </div>
         {!expanded && <Link to="/telemetry">Compare</Link>}
         <select
           aria-label="Time range"
@@ -147,8 +159,8 @@ export function Chart({
           >
             <defs>
               <linearGradient id="fill" x2="0" y2="1">
-                <stop stopColor="#478983" stopOpacity=".32" />
-                <stop offset="1" stopColor="#478983" stopOpacity=".02" />
+                <stop stopColor="currentColor" stopOpacity=".16" />
+                <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
               </linearGradient>
             </defs>
             <motion.path
@@ -162,7 +174,7 @@ export function Chart({
               animate={{ pathLength: 1, d: path }}
               transition={{ duration }}
               fill="none"
-              stroke="#008e85"
+              stroke="currentColor"
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
             />
@@ -175,7 +187,7 @@ export function Chart({
                 )
                 .join(' ')}
               fill="none"
-              stroke="#8971d9"
+              stroke="#68737B"
               strokeWidth="2"
               strokeDasharray="5 4"
               vectorEffect="non-scaling-stroke"
@@ -217,7 +229,8 @@ export function Chart({
       {data.selected && (
         <div className="legend">
           <span>
-            {data.selected} · {values[index]}
+            {data.selected} · {selectedStation?.name ?? data.selected} ·{' '}
+            {values[index]}
             {unit}
           </span>
           {peers[index] != null && (
