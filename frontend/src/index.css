@@ -567,12 +567,29 @@ article .list button {
   max-width: 90%;
   white-space: normal;
 }
-.skeleton {
-  margin: 30px;
-  height: 60vh;
-  background: linear-gradient(100deg, #e5eae6, white, #e5eae6);
-  background-size: 200%;
-  animation: load 1.4s infinite;
+.placeholder {
+  display: grid;
+  gap: 26px;
+  padding: 24px;
+  background: white;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+}
+.placeholder.banner {
+  height: 195px;
+  background: #dce5e1;
+}
+.placeholder i {
+  height: 38px;
+  border-radius: 5px;
+  background: #e5ebe8;
+}
+.placeholder i:first-child {
+  height: 18px;
+  width: 40%;
+}
+.placeholder i:last-child {
+  width: 78%;
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -582,18 +599,26 @@ article .list button {
     transform: rotate(360deg);
   }
 }
-@keyframes load {
+@keyframes pulse {
   to {
-    background-position: 200%;
+    opacity: 0.48;
   }
 }
 @media (min-width: 961px) {
   .compact {
     --rail: 80px;
   }
+  aside span,
+  aside b {
+    transition: opacity 0.16s 0.1s;
+  }
   .compact aside span,
   .compact aside b {
-    display: none;
+    opacity: 0;
+    transition-delay: 0s;
+  }
+  .brand {
+    transition: padding 0.24s;
   }
   .compact .brand {
     padding: 7px;
@@ -612,15 +637,19 @@ article .list button {
     margin: 0;
   }
   aside {
+    transition:
+      transform 0.32s ease,
+      visibility 0s 0.32s;
     transform: translateX(-100%);
     visibility: hidden;
   }
   .open aside {
+    transition-delay: 0s;
     transform: none;
     visibility: visible;
   }
   .mobile,
-  .open .shade {
+  .shade {
     display: flex;
   }
   .shade {
@@ -749,8 +778,8 @@ article .list button {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pair,
-  .stations {
+  .content:not(.skeleton) .pair,
+  .pair + .stations {
     animation: enter 0.36s 0.07s backwards;
   }
   .pair + .stations {
@@ -766,7 +795,8 @@ article .list button {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  dialog::backdrop {
     animation: none !important;
     transition: none !important;
   }
@@ -878,5 +908,124 @@ article .list button {
   }
   .chart select {
     padding: 7px 4px;
+  }
+}
+
+.stats .reading {
+  font-weight: inherit;
+}
+.reading {
+  font-variant-numeric: tabular-nums;
+}
+.toast {
+  z-index: 3;
+}
+button:disabled {
+  cursor: wait;
+}
+.search,
+select {
+  transition:
+    border-color 0.18s,
+    background-color 0.18s;
+}
+dialog::backdrop {
+  transition: background-color 0.18s;
+}
+dialog[data-closing='true']::backdrop {
+  background-color: transparent;
+}
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: transparent;
+  }
+}
+@supports (appearance: base-select) {
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select),
+    select::picker-icon {
+      transition: none !important;
+    }
+  }
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 6px 18px #182b3614;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 0.16s,
+      transform 0.16s,
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  select::picker-icon {
+    transition: rotate 0.18s;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  option {
+    font: inherit;
+    padding: 9px 12px;
+    border-radius: 4px;
+  }
+  option:checked {
+    color: var(--teal);
+    font-weight: 650;
+  }
+  option:hover,
+  option:focus-visible {
+    background: #eef4f2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder i,
+  .placeholder.banner {
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  .reading,
+  meter {
+    animation: enter 0.22s ease-out;
+  }
+  .list button > svg,
+  .heading a svg,
+  .drill svg {
+    transition: transform 0.18s;
+  }
+  .list button:hover > svg,
+  .heading a:hover svg,
+  .drill:hover svg {
+    transform: translateX(3px);
+  }
+  button:not(:disabled):active {
+    opacity: 0.75;
+  }
+  .bar i {
+    transform-origin: left;
+    animation: reveal 0.36s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      transform: scaleX(0);
+    }
   }
 }

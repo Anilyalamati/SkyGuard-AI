@@ -12,7 +12,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useDashboard, type Alert, type Station } from '../hooks/useDashboard'
 import { Details } from '../components/Details'
 
@@ -29,6 +29,7 @@ export type Workspace = {
 }
 
 export function AppLayout() {
+  const reduced = useReducedMotion()
   const { pathname } = useLocation()
   const { data, source, loading, refresh, notice } = useDashboard()
   const [collapsed, collapse] = useState(false)
@@ -53,14 +54,20 @@ export function AppLayout() {
         'shell' + (collapsed ? ' compact' : '') + (open ? ' open' : '')
       }
     >
-      {open && (
-        <button
-          className="shade"
-          aria-label="Close navigation"
-          onClick={() => showMenu(false)}
-        />
-      )}
-      <aside>
+      <AnimatePresence>
+        {open && (
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.22 }}
+            className="shade"
+            aria-label="Close navigation"
+            onClick={() => showMenu(false)}
+          />
+        )}
+      </AnimatePresence>
+      <aside id="sidebar">
         <div className="brand">
           <CloudSun size={34} />
           <span>SkyGuard</span>
@@ -94,6 +101,7 @@ export function AppLayout() {
         </nav>
         <button
           className="collapse"
+          aria-expanded={!collapsed}
           onClick={() => collapse(!collapsed)}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
@@ -105,6 +113,8 @@ export function AppLayout() {
         <header>
           <button
             className="mobile"
+            aria-controls="sidebar"
+            aria-expanded={open}
             aria-label="Open navigation"
             onClick={() => showMenu(true)}
           >
@@ -124,33 +134,82 @@ export function AppLayout() {
           >
             <RefreshCw className={loading ? 'spin' : ''} />
           </button>
-          <button disabled={!data} aria-label="Notifications" onClick={() => inspect('alerts')}>
+          <button
+            disabled={!data}
+            aria-label="Notifications"
+            onClick={() => inspect('alerts')}
+          >
             <Bell />
             {!!data?.alerts.length && <i />}
           </button>
         </header>
         {data && source !== 'Connected' && (
           <div className="offline" role="status">
-            <span>{source === 'Demo snapshot' ? 'API unavailable. Using demo data.' : 'Connection lost. Showing the last update.'} Automatic retry every 30 seconds.</span>
+            <span>
+              {source === 'Demo snapshot'
+                ? 'API unavailable. Using demo data.'
+                : 'Connection lost. Showing the last update.'}{' '}
+              Automatic retry every 30 seconds.
+            </span>
             <button disabled={loading} onClick={() => refresh(true)}>
               {loading ? 'Connecting...' : 'Retry now'}
             </button>
           </div>
         )}
         {data ? (
-          <Outlet context={{ data, inspect }} />
+          <motion.div
+            key={pathname}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: 'easeOut' }}
+          >
+            <Outlet context={{ data, inspect }} />
+          </motion.div>
         ) : (
           <div
-            className="skeleton"
+            className="content skeleton"
             role="status"
             aria-label="Loading station data"
-          />
-        )}
-        {notice && (
-          <div role="status" className="toast">
-            {notice}
+          >
+            {pathname === '/' && <div className="placeholder banner" />}
+            <div className={pathname === '/' ? 'pair' : 'single'}>
+              <div className="placeholder">
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+              {pathname === '/' && (
+                <div className="placeholder">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              )}
+            </div>
+            <div className="placeholder">
+              <i />
+              <i />
+              <i />
+            </div>
           </div>
         )}
+        <AnimatePresence>
+          {notice && (
+            <motion.div
+              key={notice}
+              role="status"
+              className="toast"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: reduced ? 0 : 0.18 }}
+            >
+              {notice}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
       {data && (
         <Details

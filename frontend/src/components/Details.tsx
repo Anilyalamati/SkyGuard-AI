@@ -9,7 +9,12 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { AnimatePresence, motion } from 'framer-motion'
+import {
+  AnimatePresence,
+  motion,
+  useIsPresent,
+  useReducedMotion,
+} from 'framer-motion'
 import type { Alert, Station } from '../hooks/useDashboard'
 import type { Workspace } from '../layouts/AppLayout'
 
@@ -60,6 +65,8 @@ type Props = Workspace & {
 }
 
 function Window({ detail, data, close, inspect }: Props) {
+  const present = useIsPresent()
+  const reduced = useReducedMotion()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -74,6 +81,7 @@ function Window({ detail, data, close, inspect }: Props) {
   return (
     <motion.dialog
       ref={ref}
+      data-closing={!present}
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -85,9 +93,9 @@ function Window({ detail, data, close, inspect }: Props) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
     >
-      <article>
+      <article key={station?.id ?? alert?.title ?? 'notifications'}>
         <div className="heading">
           <h2 id="dialog-title">
             {station?.name ?? alert?.title ?? 'Notifications'}
