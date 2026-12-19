@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Thermometer, Gauge, Droplets } from 'lucide-react'
 import type { Dashboard } from '../hooks/useDashboard'
@@ -35,12 +36,13 @@ export function Chart({
   const path = values
     .map((v, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(v))
     .join(' ')
-  const index = hover ?? values.length - 1
+  const index = Math.min(hover ?? values.length - 1, values.length - 1)
   const current = series[index]
   return (
     <section className="panel chart">
       <div className="heading">
         <h2>Sensor trends</h2>
+        {!expanded && <Link to="/telemetry">Compare</Link>}
         <select
           aria-label="Time range"
           value={count}
@@ -78,7 +80,29 @@ export function Chart({
       {current ? (
         <div
           className="plot"
+          role="slider"
+          tabIndex={0}
           aria-label={label + ' trend in UTC'}
+          aria-valuemin={0}
+          aria-valuemax={values.length - 1}
+          aria-valuenow={index}
+          aria-valuetext={current.time + ' UTC, ' + values[index] + unit}
+          onFocus={() => focus(index)}
+          onBlur={() => focus(undefined)}
+          onKeyDown={(e) => {
+            const positions: Record<string, number> = {
+              ArrowLeft: index - 1,
+              ArrowDown: index - 1,
+              ArrowRight: index + 1,
+              ArrowUp: index + 1,
+              Home: 0,
+              End: values.length - 1,
+            }
+            if (Object.hasOwn(positions, e.key)) {
+              e.preventDefault()
+              focus(Math.max(0, Math.min(values.length - 1, positions[e.key])))
+            }
+          }}
           onPointerMove={(e) => {
             const box = e.currentTarget.getBoundingClientRect()
             focus(
@@ -145,22 +169,35 @@ export function Chart({
       ) : (
         <p className="empty">No readings available</p>
       )}
-      {expanded && (
-        <table>
+      {expanded && series.length > 0 && (
+        <table className="readings">
+          <caption>
+            Network readings <span>Updated {data.updated_at}</span>
+          </caption>
           <thead>
             <tr>
-              <th>Time (UTC)</th>
-              <th>{label}</th>
+              <th>UTC</th>
+              {metrics.map(([metric, name, suffix]) => (
+                <th key={metric} className={key === metric ? 'selected' : ''}>
+                  <span>{name}</span> {suffix}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {series.toReversed().map((p) => (
-              <tr key={p.time}>
-                <td>{p.time}</td>
-                <td>
-                  {p[key]}
-                  {unit}
-                </td>
+            {series.toReversed().map((point, i) => (
+              <tr
+                key={point.time}
+                className={hover === series.length - 1 - i ? 'highlight' : ''}
+                onPointerEnter={() => focus(series.length - 1 - i)}
+                onPointerLeave={() => focus(undefined)}
+              >
+                <td>{point.time}</td>
+                {metrics.map(([metric]) => (
+                  <td key={metric} className={key === metric ? 'selected' : ''}>
+                    {point[metric]}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

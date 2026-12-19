@@ -829,3 +829,54 @@ article .list button {
     margin-left: auto;
   }
 }
+
+.readings {
+  font-variant-numeric: tabular-nums;
+}
+.readings caption {
+  text-align: left;
+  padding: 16px 22px;
+  font-size: 16px;
+  font-weight: 620;
+  border-top: 1px solid var(--line);
+}
+.readings caption span {
+  float: right;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.readings .selected {
+  font-weight: 640;
+  color: var(--teal);
+  background: #426b6909;
+}
+.readings .highlight {
+  background: #e4efeb;
+}
+@media (max-width: 600px) {
+  .readings :is(td, th) {
+    padding: 12px 10px;
+  }
+  .readings th span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .readings caption {
+    padding: 14px;
+  }
+  .readings caption span {
+    float: none;
+    display: block;
+    margin-top: 4px;
+  }
+  .chart .heading {
+    gap: 7px;
+  }
+  .chart .heading a {
+    font-size: 12px;
+  }
+  .chart select {
+    padding: 7px 4px;
+  }
+}
