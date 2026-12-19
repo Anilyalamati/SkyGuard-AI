@@ -15,7 +15,7 @@ export type Dashboard = Omit<typeof sample, 'investigation' | 'stations'> & {
     effects: Record<string, number>
     reference_size: number
   } | null
-  cities?: { name: string; lat: number; lng: number }[]
+  cities?: { name: string; lat: number; lng: number; state?: string }[]
   data_source?: string
   scenario?: string
   imputed?: { time: string; channel: string; available: boolean }[]

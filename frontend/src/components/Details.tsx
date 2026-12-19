@@ -151,7 +151,7 @@ function Window({ detail, data, close, inspect, chooseStation }: Props) {
                       <i
                         style={{
                           width: Math.abs(c.value) + '%',
-                          background: c.value < 0 ? '#426b69' : '#b66a35',
+                          background: c.value < 0 ? '#E2F3D5' : '#F4EE22',
                         }}
                       />
                     </div>

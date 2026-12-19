@@ -161,13 +161,13 @@
   "stations": [
     {
       "id": "AWS-01",
-      "name": "Kondapur",
+      "name": "Begumpet",
       "health": 96,
       "status": "Healthy",
       "anomaly": "\u2014",
       "last_seen": "Now",
-      "lat": 17.464,
-      "lng": 78.367
+      "lat": 17.4435,
+      "lng": 78.4691
     },
     {
       "id": "AWS-02",
@@ -176,38 +176,38 @@
       "status": "Watch",
       "anomaly": "Pressure drift",
       "last_seen": "Now",
-      "lat": 17.44,
-      "lng": 78.348
+      "lat": 17.4401,
+      "lng": 78.3489
     },
     {
       "id": "AWS-03",
-      "name": "Madhapur",
+      "name": "Uppal",
       "health": 41,
       "status": "Critical",
       "anomaly": "Temperature spike",
       "last_seen": "Now",
-      "lat": 17.448,
-      "lng": 78.391
+      "lat": 17.4018,
+      "lng": 78.5602
     },
     {
       "id": "AWS-04",
-      "name": "HITEC City",
+      "name": "Abids / Central",
       "health": 88,
       "status": "Watch",
       "anomaly": "Frozen humidity",
       "last_seen": "2 min ago",
-      "lat": 17.443,
-      "lng": 78.377
+      "lat": 17.391,
+      "lng": 78.4763
     },
     {
       "id": "AWS-05",
-      "name": "Manikonda",
+      "name": "Rajendranagar",
       "health": 97,
       "status": "Healthy",
       "anomaly": "\u2014",
       "last_seen": "Now",
-      "lat": 17.411,
-      "lng": 78.374
+      "lat": 17.3203,
+      "lng": 78.4016
     }
   ],
   "alerts": [
@@ -237,7 +237,7 @@
     }
   ],
   "investigation": {
-    "station": "AWS-03 \u00b7 Madhapur",
+    "station": "AWS-03 \u00b7 Uppal",
     "classification": "Likely sensor fault",
     "fault": "Temperature spike",
     "severity": 91,

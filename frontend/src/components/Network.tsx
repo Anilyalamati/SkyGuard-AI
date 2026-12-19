@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, useLayoutEffect } from 'react'
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { animate, cubicBezier, useReducedMotion } from 'framer-motion'
 import { Download, MapPin, ScanLine, SlidersHorizontal } from 'lucide-react'
+import { geoMercator, geoPath, type GeoPermissibleObjects } from 'd3-geo'
 import type { Dashboard } from '../hooks/useDashboard'
-import land from '../assets/land.json'
+import india from '../assets/india.json'
+
+const indiaGeo = india as GeoPermissibleObjects
 
 // Count-only adaptation of David Haz's React Bits CountUp. See /react-bits-license.txt.
 export function CountUp({ to }: { to: number }) {
@@ -99,7 +102,7 @@ export function NetworkControls({
           <option value="">Priority station</option>
           {data.stations.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.id} · {s.name}
+              {s.name} ({s.id})
             </option>
           ))}
         </select>
@@ -112,44 +115,138 @@ export function NetworkControls({
   )
 }
 
-// Rasterised from Natural Earth 1:110m land via world-atlas. Each cell spans 0.4°.
+// GeoJSON India silhouette projected via d3-geo Mercator on a matte dotted grid.
 export function CityMap({
   data,
   choose,
+  chooseStation,
 }: {
   data: Dashboard
   choose?: (city: string) => void
+  chooseStation?: (station: string) => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(1)
+  const [box, setBox] = useState({ width: 620, height: 430 })
   const drag = useRef<{ x: number; y: number } | null>(null)
   const { lat, lng } = data.cities?.find((c) => c.name === data.city) ?? {}
+
   useLayoutEffect(() => {
-    const box = viewport.current
-    if (!box || lat == null || lng == null) return
-    box.scrollTo({
-      left: box.clientWidth * ((zoom * (lng - 54)) / 52 - 0.5),
-      top: box.clientHeight * ((zoom * (39 - lat)) / 34.4 - 0.5),
-    })
-  }, [zoom, lat, lng])
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    ctx.clearRect(0, 0, 1300, 860)
-    land.forEach((row, y) =>
-      [...row].forEach((pixel, x) => {
-        if (pixel === '0') return
-        ctx.fillStyle =
-          'rgba(99,215,212,' +
-          (0.32 + 0.26 * Math.sin(x * 0.07 + y * 0.035) ** 2) +
-          ')'
-        ctx.beginPath()
-        ctx.arc(x * 10, y * 10, 2.45, 0, Math.PI * 2)
-        ctx.fill()
-      }),
-    )
+    const el = viewport.current
+    if (!el) return
+    const sync = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        setBox({ width: el.clientWidth, height: el.clientHeight })
+      }
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
+
+  const stageW = Math.round(box.width * zoom)
+  const stageH = Math.round(box.height * zoom)
+
+  const projection = useMemo(
+    () =>
+      geoMercator().fitExtent(
+        [
+          [22 * zoom, 16 * zoom],
+          [Math.max(80, stageW - 64 * zoom), Math.max(80, stageH - 20 * zoom)],
+        ],
+        indiaGeo,
+      ),
+    [stageW, stageH, zoom],
+  )
+
+  const activePoint = useMemo(
+    () => (lat != null && lng != null ? projection([lng, lat]) : null),
+    [projection, lat, lng],
+  )
+
+  const stationPoints = useMemo(() => {
+    if (zoom < 1.5 || !activePoint) return []
+    const raw = data.stations.map((s) => {
+      const p = projection([s.lng, s.lat]) ?? activePoint
+      return { station: s, dx: p[0] - activePoint[0], dy: p[1] - activePoint[1] }
+    })
+    const maxR = Math.max(1, ...raw.map((r) => Math.hypot(r.dx, r.dy)))
+    const scale = Math.max(1, (26 + zoom * 10) / maxR)
+    return raw.map(({ station, dx, dy }) => ({
+      station,
+      x: activePoint[0] + dx * scale,
+      y: activePoint[1] + dy * scale,
+    }))
+  }, [zoom, activePoint, data.stations, projection])
+
+  useLayoutEffect(() => {
+    const boxEl = viewport.current
+    if (!boxEl || !activePoint) return
+    boxEl.scrollTo({
+      left: Math.max(0, activePoint[0] - boxEl.clientWidth / 2),
+      top: Math.max(0, activePoint[1] - boxEl.clientHeight / 2),
+    })
+  }, [zoom, activePoint])
+
+  useEffect(() => {
+    const el = canvas.current
+    const ctx = el?.getContext('2d')
+    if (!el || !ctx || stageW < 10 || stageH < 10) return
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    el.width = Math.round(stageW * dpr)
+    el.height = Math.round(stageH * dpr)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, stageW, stageH)
+
+    const mask = document.createElement('canvas')
+    mask.width = stageW
+    mask.height = stageH
+    const mctx = mask.getContext('2d')
+    if (!mctx) return
+    mctx.fillStyle = '#000'
+    mctx.beginPath()
+    geoPath(projection, mctx)(indiaGeo)
+    mctx.fill()
+
+    const pixels = mctx.getImageData(0, 0, stageW, stageH).data
+    const step = zoom >= 2 ? 7 : 6
+    const activeRadius = 28 * Math.sqrt(zoom)
+    for (let y = Math.floor(step / 2); y < stageH; y += step) {
+      for (let x = Math.floor(step / 2); x < stageW; x += step) {
+        if (pixels[(y * stageW + x) * 4 + 3] < 128) {
+          ctx.fillStyle = 'rgba(201, 209, 214, 0.13)'
+          ctx.beginPath()
+          ctx.arc(x, y, 1.15, 0, Math.PI * 2)
+          ctx.fill()
+          continue
+        }
+        const nearActive =
+          activePoint != null &&
+          Math.hypot(x - activePoint[0], y - activePoint[1]) <= activeRadius
+        ctx.fillStyle = nearActive ? '#1E2226' : 'rgba(201, 209, 214, 0.92)'
+        ctx.beginPath()
+        ctx.arc(x, y, nearActive ? 2.45 : 2.1, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    if (activePoint && stationPoints.length > 0) {
+      ctx.strokeStyle = 'rgba(244, 238, 34, 0.55)'
+      ctx.lineWidth = 1.4
+      ctx.setLineDash([3, 3])
+      for (const sp of stationPoints) {
+        ctx.beginPath()
+        ctx.moveTo(activePoint[0], activePoint[1])
+        ctx.lineTo(sp.x, sp.y)
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
+    }
+  }, [stageW, stageH, zoom, projection, activePoint, stationPoints])
+
   return (
     <div className="city-map" aria-label="City networks">
       <div
@@ -182,27 +279,67 @@ export function CityMap({
         <div
           style={{
             position: 'relative',
-            width: zoom * 100 + '%',
-            height: zoom * 100 + '%',
+            width: stageW + 'px',
+            height: stageH + 'px',
           }}
         >
-          <canvas width="1300" height="860" ref={canvas} aria-hidden="true" />
-          {data.cities?.map((c) => (
+          <canvas
+            ref={canvas}
+            style={{ width: stageW + 'px', height: stageH + 'px' }}
+            aria-hidden="true"
+          />
+          {data.cities?.map((c) => {
+            const point = projection([c.lng, c.lat])
+            if (!point) return null
+            const expandedCity = zoom >= 1.5 && data.city === c.name
+            return (
+              <button
+                key={c.name}
+                className={expandedCity ? 'city-pin expanded' : 'city-pin'}
+                aria-label={'Select ' + c.name}
+                title={c.state ? `${c.name}, ${c.state}` : c.name}
+                data-count={data.stations.length}
+                aria-pressed={data.city === c.name}
+                onClick={() => choose?.(c.name)}
+                style={{
+                  left: point[0] + 'px',
+                  top: point[1] + 'px',
+                }}
+              >
+                <span>{c.name}</span>
+              </button>
+            )
+          })}
+          {stationPoints.map(({ station: s, x, y }) => (
             <button
-              key={c.name}
-              aria-label={'Select ' + c.name}
-              title={c.name}
-              aria-pressed={data.city === c.name}
-              onClick={() => choose?.(c.name)}
+              key={s.id}
+              className="station-pin"
+              aria-label={`${s.name} · ${s.id}`}
+              title={`${s.name} · ${s.id}`}
+              aria-pressed={data.selected === s.id}
+              onClick={() => chooseStation?.(s.id)}
               style={{
-                left: ((c.lng - 54) / 52) * 100 + '%',
-                top: ((39 - c.lat) / 34.4) * 100 + '%',
+                left: x + 'px',
+                top: y + 'px',
               }}
             >
-              <span>{c.name}</span>
+              <span>
+                {s.name} · {s.id}
+              </span>
             </button>
           ))}
         </div>
+      </div>
+      <div className="map-corner-pill">
+        {data.city ?? 'Hyderabad'} · <b>{data.stations.length} stations</b>
+        {data.selected && (
+          <>
+            {' · '}
+            {data.stations.find((s) => s.id === data.selected)?.name ??
+              data.selected}{' '}
+            ({data.selected})
+          </>
+        )}
       </div>
       <div className="zoom-tools">
         <button
@@ -235,7 +372,8 @@ export function Diagnosis({ data }: { data: Dashboard }) {
     <section className="panel diagnostic">
       <div>
         <div className="eyeline">
-          {inv.station} / {inv.classification}
+          {data.city ? `${inv.station}, ${data.city}` : inv.station} /{' '}
+          {inv.classification}
         </div>
         <h2>{inv.fault}</h2>
         <p>{inv.reason}</p>
@@ -253,7 +391,9 @@ export function Diagnosis({ data }: { data: Dashboard }) {
           {inv.contributions.map((c) => (
             <div className="signal" key={c.label}>
               <span>{c.label}</span>
-              <meter min={0} max={100} value={Math.abs(c.value)} />
+              <div className="health-track" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, Math.abs(c.value))}%` }} />
+              </div>
               {c.value}%
             </div>
           ))}
@@ -270,9 +410,22 @@ export function Diagnosis({ data }: { data: Dashboard }) {
       {model && (
         <div className="model">
           <div>
-            <h3>Nearest-neighbour anomaly score</h3>
-            <b>{model.score} / 100</b>
-            <p>Compared with {model.reference_size} simulated normal windows</p>
+            <h3>
+              {inv.severity === 0
+                ? 'Normality similarity score'
+                : 'Nearest-neighbour anomaly score'}
+            </h3>
+            <b>
+              {inv.severity === 0
+                ? `${(100 - model.score).toFixed(1)} / 100`
+                : `${model.score} / 100`}
+            </b>
+            <p>
+              {inv.severity === 0
+                ? `Anomaly index ${model.score}/100 · `
+                : ''}
+              Compared with {model.reference_size} simulated normal windows
+            </p>
           </div>
           <div>
             <h3>

@@ -37,15 +37,17 @@ export type Workspace = {
 export function AppLayout() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
-      return localStorage.getItem('skyguard-theme') === 'light' ? 'light' : 'dark'
+      return localStorage.getItem('skyguard-bento-theme') === 'dark'
+        ? 'dark'
+        : 'light'
     } catch {
-      return 'dark'
+      return 'light'
     }
   })
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     try {
-      localStorage.setItem('skyguard-theme', theme)
+      localStorage.setItem('skyguard-bento-theme', theme)
     } catch {
       // Appearance remains adjustable without writable storage.
     }
@@ -165,9 +167,23 @@ export function AppLayout() {
           >
             <Menu />
           </button>
+          <button
+            className="desktop-menu"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            onClick={() => collapse(!collapsed)}
+          >
+            <Menu />
+          </button>
           <h1>{title}</h1>
           <div className="source" title={data?.updated_at}>
-            <i className={source === 'Connected' ? 'Healthy' : ''} />
+            <i
+              className={
+                source === 'Connected' && data?.data_source !== 'simulation'
+                  ? 'Healthy'
+                  : ''
+              }
+            />
             {source === 'Connected'
               ? data?.data_source === 'live'
                 ? 'Uploaded telemetry'
