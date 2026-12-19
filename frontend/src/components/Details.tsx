@@ -64,7 +64,7 @@ type Props = Workspace & {
   close: () => void
 }
 
-function Window({ detail, data, close, inspect }: Props) {
+function Window({ detail, data, close, inspect, chooseStation }: Props) {
   const present = useIsPresent()
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDialogElement>(null)
@@ -164,8 +164,15 @@ function Window({ detail, data, close, inspect }: Props) {
             ) : (
               <h3>{alert.type}</h3>
             )}
-            <Link className="drill" to="/telemetry" onClick={close}>
-              Compare network readings <ChevronRight />
+            <Link
+              className="drill"
+              to="/telemetry"
+              onClick={() => {
+                chooseStation?.(alert.station)
+                close()
+              }}
+            >
+              Investigate {alert.station} <ChevronRight />
             </Link>
           </>
         ) : (
