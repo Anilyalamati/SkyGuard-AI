@@ -15,13 +15,7 @@ from cities import CITIES, network
 from evidence import explain, fit
 from weather import current_weather
 
-STATIONS = [
-    ("AWS-01", "Kondapur", 17.464, 78.367),
-    ("AWS-02", "Gachibowli", 17.440, 78.348),
-    ("AWS-03", "Madhapur", 17.448, 78.391),
-    ("AWS-04", "HITEC City", 17.443, 78.377),
-    ("AWS-05", "Manikonda", 17.411, 78.374),
-]
+STATIONS = network("Hyderabad")
 SCENARIOS = ("mixed", "normal", "storm", "dropout", "spike", "drift", "frozen")
 LOCK = threading.Lock()
 LIVE = {}
@@ -29,7 +23,8 @@ RECEIVED = []
 
 
 def simulation(now, scenario, city="Hyderabad"):
-    _, _, temp, pressure, humidity = CITIES[city]
+    info = CITIES[city]
+    temp, pressure, humidity = info["temp"], info["pressure"], info["humidity"]
     tick = int(now.timestamp()) // 10
     histories = {station[0]: [] for station in STATIONS}
     for i in range(24):
@@ -109,8 +104,10 @@ def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times
     classification = "Genuine weather event" if finding.weather_event else "Likely sensor fault" if finding.score else "Normal conditions"
     maintenance = "Monitor weather conditions" if finding.weather_event else "No maintenance needed" if not finding.score else f"Inspect {finding.channel or 'station communications'} within {'4' if finding.score >= 85 else '24'} hours"
     return dict(city=city, selected=sid, evidence=explain(histories, sid, REFERENCE),
-                cities=[dict(name=name, lat=info[0], lng=info[1])
-                                               for name, info in CITIES.items()],
+                cities=[
+                    dict(name=name, lat=info["lat"], lng=info["lng"], state=info["state"])
+                    for name, info in CITIES.items()
+                ],
                 updated_at=now.strftime("%d %b %Y, %H:%M:%S UTC"),
                 summary=dict(stations=len(stations), healthy=healthy, attention=len(stations)-healthy, anomalies=len(alerts), edge_latency=round((perf_counter() - started)*1000, 2)),
                 readings={key: series[-1][key] for key in CHANNELS}, series=series, stations=stations, alerts=alerts, imputed=imputed,
