@@ -1,0 +1,83 @@
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import sample from '../services/sample.json'
+import { apiRequest } from '../services/api'
+
+export type Dashboard = Omit<typeof sample, 'investigation'> & {
+  investigation?: typeof sample.investigation | null
+}
+
+// Lists in this API have a common item shape and variable length.
+function matches(value: unknown, example: unknown): boolean {
+  if (Array.isArray(example))
+    return Array.isArray(value) && value.every(item => matches(item, example[0]))
+  if (example && typeof example === 'object') {
+    if (!value || typeof value !== 'object') return false
+    return Object.entries(example).every(([key, field]) =>
+      matches((value as Record<string, unknown>)[key], field))
+  }
+  return typeof value === typeof example
+}
+const { investigation, ...dashboard } = sample
+export type Station = Dashboard['stations'][number]
+export type Alert = Dashboard['alerts'][number]
+
+export function useDashboard() {
+  const [data, setData] = useState<Dashboard>()
+  const [source, setSource] = useState('Connecting')
+  const [loading, setLoading] = useState(false)
+  const [notice, setNotice] = useState('')
+  const pending = useRef<AbortController | null>(null)
+  const refresh = useCallback(async (manual = false) => {
+    if (pending.current) return
+    const request = new AbortController()
+    pending.current = request
+    setLoading(true)
+    try {
+      const result = await apiRequest<Dashboard>('api/dashboard', {
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
+      })
+      const next = result.data
+      if (
+        !matches(next, dashboard) ||
+        (next.investigation != null && !matches(next.investigation, investigation))
+      )
+        throw Error('Invalid dashboard')
+      if (request.signal.aborted) return
+      setData(next)
+      setSource('Connected')
+      if (manual) setNotice('Dashboard updated')
+    } catch {
+      if (request.signal.aborted) return
+      setData((previous) => previous ?? sample)
+      setSource((previous) =>
+        previous === 'Connecting' || previous === 'Demo snapshot'
+          ? 'Demo snapshot'
+          : 'Offline · saved data',
+      )
+      if (manual)
+        setNotice('Server unavailable. Showing the last available snapshot.')
+    } finally {
+      if (pending.current === request) {
+        pending.current = null
+        setLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const start = setTimeout(() => refresh(), 0)
+    const timer = setInterval(() => refresh(), 30000)
+    return () => {
+      clearTimeout(start)
+      clearInterval(timer)
+      pending.current?.abort()
+      pending.current = null
+    }
+  }, [refresh])
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 3200)
+    return () => clearTimeout(timer)
+  }, [notice])
+  return { data, source, loading, notice, refresh }
+}
