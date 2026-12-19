@@ -98,18 +98,22 @@ function Stations({ data, inspect }: Workspace) {
           ))}
         </tbody>
       </table>
-      {!rows.length && (
-        <p className="empty">
-          No matching stations.{' '}
-          <button
-            onClick={() => {
-              search('')
-              filter('')
-            }}
-          >
-            Clear filters
-          </button>
-        </p>
+      {!data.stations.length ? (
+        <p className="empty">No stations available</p>
+      ) : (
+        !rows.length && (
+          <p className="empty">
+            No matching stations.{' '}
+            <button
+              onClick={() => {
+                search('')
+                filter('')
+              }}
+            >
+              Clear filters
+            </button>
+          </p>
+        )
       )}
     </section>
   )
@@ -117,11 +121,10 @@ function Stations({ data, inspect }: Workspace) {
 
 export function HomePage({ page = 'Overview' }: { page?: string }) {
   const workspace = useOutletContext<Workspace>()
-  const { data, inspect } = workspace
+  const { data } = workspace
   const overview = page === 'Overview'
   const { summary } = data
-  const [severity, filter] = useState('')
-  const alerts = data.alerts.filter((a) => !severity || severity === a.severity)
+
   return (
     <motion.div
       key={page}
@@ -167,35 +170,83 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
           <Chart data={data} expanded={!overview} />
         )}
         {(overview || page === 'Anomalies') && (
-          <section className="panel alerts">
-            <div className="heading">
-              <h2>{overview ? 'Recent anomalies' : 'Open anomalies'}</h2>
-              {overview ? (
-                <Link to="/anomalies">
-                  View all <ArrowRight />
-                </Link>
-              ) : (
-                <select
-                  aria-label="Severity"
-                  value={severity}
-                  onChange={(e) => filter(e.target.value)}
-                >
-                  <option value="">All severities</option>
-                  {[...new Set(data.alerts.map((a) => a.severity))].map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <AlertList
-              alerts={overview ? alerts.slice(0, 3) : alerts}
-              data={data}
-              inspect={inspect}
-            />
-          </section>
+          <Anomalies {...workspace} overview={overview} />
         )}
       </div>
       {(overview || page === 'Stations') && <Stations {...workspace} />}
     </motion.div>
+  )
+}
+
+function Anomalies({
+  data,
+  inspect,
+  overview,
+}: Workspace & { overview: boolean }) {
+  const [severity, setSeverity] = useState('')
+  const [station, setStation] = useState('')
+  const alerts = overview
+    ? data.alerts.slice(0, 3)
+    : data.alerts.filter(
+        (a) =>
+          (!severity || a.severity === severity) &&
+          (!station || station === a.station),
+      )
+  return (
+    <section className="panel alerts">
+      <div className="heading">
+        <h2>{overview ? 'Recent anomalies' : 'Open anomalies'}</h2>
+        {overview ? (
+          <Link to="/anomalies">
+            View all <ArrowRight />
+          </Link>
+        ) : (
+          <>
+            <select
+              aria-label="Station"
+              value={station}
+              onChange={(e) => setStation(e.target.value)}
+            >
+              <option value="">All stations</option>
+              {data.stations.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Severity"
+              value={severity}
+              onChange={(e) => setSeverity(e.target.value)}
+            >
+              <option value="">All severities</option>
+              {[...new Set(data.alerts.map((a) => a.severity))].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+      {!overview && !alerts.length && (station || severity) ? (
+        <p className="empty">
+          No matching anomalies.{' '}
+          <button
+            onClick={() => {
+              setSeverity('')
+              setStation('')
+            }}
+          >
+            Clear filters
+          </button>
+        </p>
+      ) : (
+        <AlertList
+          alerts={alerts}
+          data={data}
+          inspect={inspect}
+          expanded={!overview}
+        />
+      )}
+    </section>
   )
 }

@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef } from 'react'
+﻿import { Link } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
 import {
   ChevronRight,
   Droplets,
@@ -14,9 +15,10 @@ import type { Workspace } from '../layouts/AppLayout'
 
 export function AlertList({
   alerts,
+  expanded = false,
   data,
   inspect,
-}: Workspace & { alerts: Alert[] }) {
+}: Workspace & { alerts: Alert[]; expanded?: boolean }) {
   if (!alerts.length) return <p className="empty">No open anomalies</p>
   return (
     <div className="list">
@@ -40,6 +42,10 @@ export function AlertList({
                 {station?.name ?? a.station} · {a.time}
               </small>
             </span>
+            {expanded && <span className="classification">{a.type}</span>}
+            {expanded && (
+              <span className={'status ' + a.severity}>{a.severity}</span>
+            )}
             <ChevronRight />
           </button>
         )
@@ -64,6 +70,7 @@ function Window({ detail, data, close, inspect }: Props) {
   const station = detail !== 'alerts' && 'id' in detail ? detail : null
   const alert = detail !== 'alerts' && 'title' in detail ? detail : null
   const inv = data.investigation
+  const location = data.stations.find((s) => s.id === alert?.station)
   return (
     <motion.dialog
       ref={ref}
@@ -106,12 +113,18 @@ function Window({ detail, data, close, inspect }: Props) {
         {alert ? (
           <>
             <p>
+              {location?.name}{' '}
               <span className={'status ' + alert.severity}>
                 {alert.severity}
               </span>{' '}
               · {alert.station} · {alert.time}
             </p>
             <p>{alert.detail}</p>
+            {location && (
+              <button className="drill" onClick={() => inspect(location)}>
+                View station health <ChevronRight />
+              </button>
+            )}
             {inv?.station.split(' ')[0] === alert.station ? (
               <>
                 <h3>{inv.classification}</h3>
@@ -143,6 +156,9 @@ function Window({ detail, data, close, inspect }: Props) {
             ) : (
               <h3>{alert.type}</h3>
             )}
+            <Link className="drill" to="/telemetry" onClick={close}>
+              Compare network readings <ChevronRight />
+            </Link>
           </>
         ) : (
           <AlertList

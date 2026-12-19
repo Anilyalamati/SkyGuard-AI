@@ -787,3 +787,45 @@ article .list button {
   font-weight: 650;
   text-decoration: underline;
 }
+
+.list .status,
+.classification {
+  margin-left: auto;
+  flex: none;
+}
+.list .classification + .status {
+  margin-left: 0;
+}
+.list button:has(.status) > svg {
+  margin-left: 0;
+}
+.classification {
+  font-size: 13px;
+  color: var(--muted);
+}
+.drill {
+  margin-top: 16px;
+  font-weight: 600;
+  color: var(--teal);
+  font-size: 13px;
+}
+.drill:hover {
+  text-decoration: underline;
+}
+@media (max-width: 700px) {
+  .alerts select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .single .alerts h2 {
+    width: 100%;
+  }
+  .classification,
+  .single .list button > svg {
+    display: none;
+  }
+  .list .classification + .status {
+    margin-left: auto;
+  }
+}
