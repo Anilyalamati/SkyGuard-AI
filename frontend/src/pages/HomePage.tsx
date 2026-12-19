@@ -1,6 +1,5 @@
 ﻿import { useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import {
   ArrowRight,
   ChevronRight,
@@ -85,7 +84,7 @@ function Stations({ data, inspect }: Workspace) {
               </td>
               <td>
                 <div className={'score ' + s.status}>
-                  <meter min="0" max="100" value={s.health} />
+                  <meter key={s.health} min="0" max="100" value={s.health} />
                   {s.health}%
                 </div>
               </td>
@@ -126,13 +125,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
   const { summary } = data
 
   return (
-    <motion.div
-      key={page}
-      className="content"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32 }}
-    >
+    <div className="content">
       {overview && (
         <section className="hero">
           <h2>
@@ -146,21 +139,27 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
                 <RadioTower />
                 Stations
               </span>
-              {summary.stations}
+              <strong className="reading" key={summary.stations}>
+                {summary.stations}
+              </strong>
             </Link>
             <Link to="/stations?status=Healthy">
               <span>
                 <ShieldCheck />
                 Healthy
               </span>
-              {summary.healthy}
+              <strong className="reading" key={summary.healthy}>
+                {summary.healthy}
+              </strong>
             </Link>
             <Link to="/anomalies">
               <span>
                 <TriangleAlert />
                 Open anomalies
               </span>
-              {summary.anomalies}
+              <strong className="reading" key={summary.anomalies}>
+                {summary.anomalies}
+              </strong>
             </Link>
           </div>
         </section>
@@ -174,7 +173,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
         )}
       </div>
       {(overview || page === 'Stations') && <Stations {...workspace} />}
-    </motion.div>
+    </div>
   )
 }
 

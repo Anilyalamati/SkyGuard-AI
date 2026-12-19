@@ -67,7 +67,7 @@ export function Chart({
               <Icon />
               {name}
             </span>
-            <strong>
+            <strong className="reading" key={data.readings[metric]}>
               {data.readings[metric]}
               <small>{suffix}</small>
             </strong>
@@ -120,6 +120,7 @@ export function Chart({
             </div>
           ))}
           <svg
+            key={key + series.length}
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -131,12 +132,14 @@ export function Chart({
               </linearGradient>
             </defs>
             <motion.path
-              animate={{ d: path + ' L100 100 L0 100 Z' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, d: path + ' L100 100 L0 100 Z' }}
               transition={{ duration }}
               fill="url(#fill)"
             />
             <motion.path
-              animate={{ d: path }}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1, d: path }}
               transition={{ duration }}
               fill="none"
               stroke="#377570"
@@ -153,9 +156,17 @@ export function Chart({
                 </time>
               ),
           )}
-          <i
+          <motion.i
+            key={
+              key +
+              ':' +
+              series.length +
+              (hover === undefined ? 'latest' : 'cursor')
+            }
             className="point"
-            style={{ left: x(index) + '%', top: y(values[index]) + '%' }}
+            initial={false}
+            transition={{ duration: hover === undefined ? duration : 0 }}
+            animate={{ left: x(index) + '%', top: y(values[index]) + '%' }}
           />
           {hover !== undefined && (
             <output
