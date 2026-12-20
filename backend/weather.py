@@ -11,6 +11,7 @@ from urllib.request import urlopen
 from cities import CITIES, network
 from engine import CHANNELS
 
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 FIELDS = ("temperature_2m", "surface_pressure", "relative_humidity_2m")
 CACHE = {}
 LOCKS = {city: threading.Lock() for city in CITIES}
@@ -29,7 +30,7 @@ def fetch(city):
         "past_minutely_15": 24, "forecast_minutely_15": 1,
         "timeformat": "unixtime", "cell_selection": "nearest",
     })
-    with urlopen("https://api.open-meteo.com/v1/forecast?" + query, timeout=10) as response:
+    with urlopen(FORECAST_URL + "?" + query, timeout=10) as response:
         payload = json.load(response)
     if not isinstance(payload, list) or len(payload) != len(sites):
         raise ValueError("Missing weather locations")

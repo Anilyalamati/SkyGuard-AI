@@ -21,7 +21,8 @@ import { Details } from '../components/Details'
 import { NetworkControls } from '../components/Network'
 
 const items = [
-  ['Overview', '/', LayoutDashboard],
+  ['Weather', '/', CloudSun],
+  ['Overview', '/demo', LayoutDashboard],
   ['Stations', '/stations', RadioTower],
   ['Telemetry', '/telemetry', Activity],
   ['Anomalies', '/anomalies', TriangleAlert],
@@ -56,17 +57,20 @@ export function AppLayout() {
   const { pathname } = useLocation()
   const [filters, setFilters] = useState({
     city: 'Hyderabad',
-    scenario: 'auto',
+    scenario: 'mixed',
     station: '',
   })
+  const demo = items.slice(1).some(([, path]) => path === pathname)
   const { data, source, loading, refresh, notice } = useDashboard(
     new URLSearchParams(filters).toString(),
+    demo,
   )
   const [collapsed, collapse] = useState(false)
   const [open, showMenu] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
-  const title = items.find((item) => item[1] === pathname)?.[0] ?? 'Page not found'
+  const title =
+    items.find((item) => item[1] === pathname)?.[0] ?? 'Page not found'
   useEffect(() => {
     document.title = title + ' | SkyGuard AI'
     window.scrollTo(0, 0)
@@ -129,8 +133,7 @@ export function AppLayout() {
           {items.map(([label, path, Icon]) => (
             <NavLink
               key={path}
-              title={label}
-              aria-label={label}
+              title={path === '/' ? label : 'Demo · ' + label}
               to={path}
               onClick={() => showMenu(false)}
             >
@@ -139,7 +142,7 @@ export function AppLayout() {
               )}
               <Icon />
               <span>{label}</span>
-              {path === '/anomalies' && !!data?.summary.anomalies && (
+              {demo && path === '/anomalies' && !!data?.summary.anomalies && (
                 <b>{data.summary.anomalies}</b>
               )}
             </NavLink>
@@ -176,57 +179,55 @@ export function AppLayout() {
             <Menu />
           </button>
           <h1>{title}</h1>
-          <div className="source" title={data?.updated_at}>
-            <i
-              className={
-                source === 'Connected' && data?.data_source !== 'simulation'
-                  ? 'Healthy'
-                  : ''
-              }
-            />
-            {source === 'Connected'
-              ? data?.data_source === 'live'
-                ? 'Uploaded telemetry'
-                : data?.data_source === 'weather'
-                  ? 'Weather model'
-                  : 'Simulation'
-              : source}
-          </div>
+          {demo && (
+            <div className="source" title={data?.updated_at}>
+              <i />
+              Demo
+            </div>
+          )}
           <button
             className="theme-toggle"
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={
+              theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            }
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           >
             <motion.span
               key={theme}
-              initial={reduced ? false : { opacity: 0, rotate: -45, scale: 0.75 }}
+              initial={
+                reduced ? false : { opacity: 0, rotate: -45, scale: 0.75 }
+              }
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 22 }}
             >
               {theme === 'dark' ? <Sun /> : <Moon />}
             </motion.span>
           </button>
-          <button
-            aria-label="Refresh dashboard"
-            disabled={loading}
-            onClick={() => refresh(true)}
-          >
-            <RefreshCw className={loading ? 'spin' : ''} />
-          </button>
-          <button
-            disabled={!data}
-            aria-label="Notifications"
-            onClick={() => inspect('alerts')}
-          >
-            <Bell />
-            {!!data?.alerts.length && <i />}
-          </button>
+          {demo && (
+            <>
+              <button
+                aria-label="Refresh dashboard"
+                disabled={loading}
+                onClick={() => refresh(true)}
+              >
+                <RefreshCw className={loading ? 'spin' : ''} />
+              </button>
+              <button
+                disabled={!data}
+                aria-label="Notifications"
+                onClick={() => inspect('alerts')}
+              >
+                <Bell />
+                {!!data?.alerts.length && <i />}
+              </button>
+            </>
+          )}
         </header>
-        {data && (
+        {demo && data && (
           <NetworkControls data={data} filters={filters} update={setFilters} />
         )}
-        {data && source !== 'Connected' && (
+        {demo && data && source !== 'Connected' && (
           <div className="offline" role="status">
             <span>
               {source === 'Demo snapshot'
@@ -239,7 +240,9 @@ export function AppLayout() {
             </button>
           </div>
         )}
-        {data ? (
+        {!demo ? (
+          <Outlet />
+        ) : data ? (
           <motion.div
             key={pathname}
             initial={reduced ? false : { opacity: 0, y: 8 }}
@@ -263,15 +266,15 @@ export function AppLayout() {
             role="status"
             aria-label="Loading station data"
           >
-            {pathname === '/' && <div className="placeholder banner" />}
-            <div className={pathname === '/' ? 'pair' : 'single'}>
+            {pathname === '/demo' && <div className="placeholder banner" />}
+            <div className={pathname === '/demo' ? 'pair' : 'single'}>
               <div className="placeholder">
                 <i />
                 <i />
                 <i />
                 <i />
               </div>
-              {pathname === '/' && (
+              {pathname === '/demo' && (
                 <div className="placeholder">
                   <i />
                   <i />
@@ -288,7 +291,7 @@ export function AppLayout() {
           </div>
         )}
         <AnimatePresence>
-          {notice && (
+          {demo && notice && (
             <motion.div
               key={notice}
               role="status"
@@ -303,7 +306,7 @@ export function AppLayout() {
           )}
         </AnimatePresence>
       </main>
-      {data && (
+      {demo && data && (
         <Details
           chooseStation={(station) => setFilters({ ...filters, station })}
           detail={detail}

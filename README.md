@@ -31,7 +31,9 @@ Requirements include Python 3.10+, Node.js 22.13+ and npm.
 
 3. Open the local URL printed by Vite (normally `http://localhost:5173`). The frontend proxies API requests to port 8000.
 
-The dashboard begins with simulated weather telemetry and switches to uploaded readings when sufficient data is available. See the [backend API guide](backend/README.md) and [frontend guide](frontend/README.md).
+The Weather page starts at Hyderabad. Search by place name, optionally followed by a comma and state, or select a city pin. Choose a specific match to see the Open-Meteo model estimate at those coordinates. An administrative district uses a representative point. Location coverage and individual weather fields vary.
+
+The station section requires a separate authorised feed and otherwise displays “Live station data unavailable”. Use **Open demo** for the simulated station network, fault scenarios, telemetry charts and investigations. Demo scores are heuristic estimates. See the [provider setup and API guide](backend/README.md) and [frontend guide](frontend/README.md).
 
 ## Features
 
@@ -40,7 +42,7 @@ The dashboard begins with simulated weather telemetry and switches to uploaded r
 - Coherent weather-event identification, severity and confidence scoring, explainable rule contributions, and maintenance recommendations.
 - Station health, historical telemetry charts and incident investigation.
 
-The current detector uses statistical rules and heuristic confidence scores. Calibration on real AWS data and a trained ML model are future work.
+The detector uses statistical rules. Demo investigations also include nearest-neighbour evidence using simulated normal reference windows. Field calibration remains future work.
 
 ## Collaboration
 

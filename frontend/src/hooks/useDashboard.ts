@@ -6,7 +6,6 @@ export type Dashboard = Omit<typeof sample, 'investigation' | 'stations'> & {
   stations: ((typeof sample.stations)[number] & {
     readings?: Record<string, number | null>
   })[]
-  weather_unavailable?: boolean
   city?: string
   selected?: string
   evidence?: {
@@ -40,7 +39,7 @@ const { investigation, ...dashboard } = sample
 export type Station = Dashboard['stations'][number]
 export type Alert = Dashboard['alerts'][number]
 
-export function useDashboard(query: string) {
+export function useDashboard(query: string, enabled: boolean) {
   const [data, setData] = useState<Dashboard>()
   const [source, setSource] = useState('Connecting')
   const [loading, setLoading] = useState(false)
@@ -58,6 +57,7 @@ export function useDashboard(query: string) {
         })
         const next = result.data
         if (
+          next.data_source !== 'simulation' ||
           !matches(next, dashboard) ||
           (next.investigation != null &&
             !matches(next.investigation, investigation))
@@ -69,7 +69,9 @@ export function useDashboard(query: string) {
         if (manual) setNotice('Dashboard updated')
       } catch {
         if (request.signal.aborted) return
-        setData((previous) => previous ?? sample)
+        setData(
+          (previous) => previous ?? { ...sample, data_source: 'simulation' },
+        )
         setSource((previous) =>
           previous === 'Connecting' || previous === 'Demo snapshot'
             ? 'Demo snapshot'
@@ -88,6 +90,7 @@ export function useDashboard(query: string) {
   )
 
   useEffect(() => {
+    if (!enabled) return
     const start = setTimeout(() => refresh(), 0)
     const timer = setInterval(() => refresh(), 10000)
     return () => {
@@ -96,7 +99,7 @@ export function useDashboard(query: string) {
       pending.current?.abort()
       pending.current = null
     }
-  }, [refresh])
+  }, [refresh, enabled])
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice(''), 3200)

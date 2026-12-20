@@ -141,7 +141,8 @@ function Window({ detail, data, close, inspect, chooseStation }: Props) {
                 <h3>{inv.classification}</h3>
                 <p>{inv.reason}</p>
                 <strong>
-                  Severity {inv.severity}/100 · Confidence {inv.confidence}%
+                  Demo severity {inv.severity}/100 · Heuristic confidence
+                  estimate {inv.confidence}/100
                 </strong>
                 <h3>Signal contributions</h3>
                 {inv.contributions.map((c) => (

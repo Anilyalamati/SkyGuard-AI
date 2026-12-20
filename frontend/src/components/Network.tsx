@@ -28,7 +28,6 @@ export function CountUp({ to }: { to: number }) {
 
 type Filters = { city: string; scenario: string; station: string }
 const scenarios = {
-  auto: 'Auto · live data',
   mixed: 'Mixed faults',
   normal: 'Normal conditions',
   spike: 'Temperature spike',
@@ -120,10 +119,17 @@ export function CityMap({
   data,
   choose,
   chooseStation,
+  weather = false,
 }: {
-  data: Dashboard
+  data: Pick<Dashboard, 'city' | 'cities' | 'selected'> & {
+    stations: Pick<
+      Dashboard['stations'][number],
+      'id' | 'name' | 'lat' | 'lng'
+    >[]
+  }
   choose?: (city: string) => void
   chooseStation?: (station: string) => void
+  weather?: boolean
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -149,17 +155,33 @@ export function CityMap({
   const stageW = Math.round(box.width * zoom)
   const stageH = Math.round(box.height * zoom)
 
-  const projection = useMemo(
-    () =>
-      geoMercator().fitExtent(
+  const localView = weather && zoom > 1 && data.stations.length > 0
+  const projection = useMemo(() => {
+    if (localView && lat != null && lng != null) {
+      // Zoom to the surrounding 50 km without displacing station coordinates.
+      const dx = 0.5 / Math.cos((lat * Math.PI) / 180)
+      return geoMercator().fitExtent(
         [
-          [22 * zoom, 16 * zoom],
-          [Math.max(80, stageW - 64 * zoom), Math.max(80, stageH - 20 * zoom)],
+          [40, 40],
+          [stageW - 70, stageH - 40],
         ],
-        indiaGeo,
-      ),
-    [stageW, stageH, zoom],
-  )
+        {
+          type: 'MultiPoint',
+          coordinates: [
+            [lng - dx, lat - 0.5],
+            [lng + dx, lat + 0.5],
+          ],
+        },
+      )
+    }
+    return geoMercator().fitExtent(
+      [
+        [22 * zoom, 16 * zoom],
+        [Math.max(80, stageW - 64 * zoom), Math.max(80, stageH - 20 * zoom)],
+      ],
+      indiaGeo,
+    )
+  }, [stageW, stageH, zoom, localView, lat, lng])
 
   const activePoint = useMemo(
     () => (lat != null && lng != null ? projection([lng, lat]) : null),
@@ -167,10 +189,19 @@ export function CityMap({
   )
 
   const stationPoints = useMemo(() => {
-    if (zoom < 1.5 || !activePoint) return []
+    if (!activePoint || (!weather && zoom < 1.5)) return []
+    if (weather)
+      return data.stations.map((station) => {
+        const [x, y] = projection([station.lng, station.lat])!
+        return { station, x, y }
+      })
     const raw = data.stations.map((s) => {
       const p = projection([s.lng, s.lat]) ?? activePoint
-      return { station: s, dx: p[0] - activePoint[0], dy: p[1] - activePoint[1] }
+      return {
+        station: s,
+        dx: p[0] - activePoint[0],
+        dy: p[1] - activePoint[1],
+      }
     })
     const maxR = Math.max(1, ...raw.map((r) => Math.hypot(r.dx, r.dy)))
     const scale = Math.max(1, (26 + zoom * 10) / maxR)
@@ -179,7 +210,7 @@ export function CityMap({
       x: activePoint[0] + dx * scale,
       y: activePoint[1] + dy * scale,
     }))
-  }, [zoom, activePoint, data.stations, projection])
+  }, [zoom, activePoint, data.stations, projection, weather])
 
   useLayoutEffect(() => {
     const boxEl = viewport.current
@@ -195,7 +226,11 @@ export function CityMap({
     const ctx = el?.getContext('2d')
     if (!el || !ctx || stageW < 10 || stageH < 10) return
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = Math.min(
+      2,
+      window.devicePixelRatio || 1,
+      4096 / Math.max(stageW, stageH),
+    )
     el.width = Math.round(stageW * dpr)
     el.height = Math.round(stageH * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -233,7 +268,7 @@ export function CityMap({
       }
     }
 
-    if (activePoint && stationPoints.length > 0) {
+    if (!weather && activePoint && stationPoints.length > 0) {
       ctx.strokeStyle = 'rgba(244, 238, 34, 0.55)'
       ctx.lineWidth = 1.4
       ctx.setLineDash([3, 3])
@@ -245,10 +280,14 @@ export function CityMap({
       }
       ctx.setLineDash([])
     }
-  }, [stageW, stageH, zoom, projection, activePoint, stationPoints])
+  }, [stageW, stageH, zoom, projection, activePoint, stationPoints, weather])
 
   return (
-    <div className="city-map" aria-label="City networks">
+    <div
+      className={weather ? 'city-map weather-map' : 'city-map'}
+      role="group"
+      aria-label={weather ? 'India locations' : 'Demo city networks'}
+    >
       <div
         className="map-window"
         ref={viewport}
@@ -289,16 +328,18 @@ export function CityMap({
             aria-hidden="true"
           />
           {data.cities?.map((c) => {
+            if (localView && c.name !== data.city) return null
             const point = projection([c.lng, c.lat])
             if (!point) return null
-            const expandedCity = zoom >= 1.5 && data.city === c.name
+            const expandedCity = !weather && zoom >= 1.5 && data.city === c.name
             return (
               <button
                 key={c.name}
                 className={expandedCity ? 'city-pin expanded' : 'city-pin'}
                 aria-label={'Select ' + c.name}
                 title={c.state ? `${c.name}, ${c.state}` : c.name}
-                data-count={data.stations.length}
+                data-count={weather ? undefined : data.stations.length}
+                data-flip={weather && point[0] > stageW * 0.55}
                 aria-pressed={data.city === c.name}
                 onClick={() => choose?.(c.name)}
                 style={{
@@ -331,8 +372,19 @@ export function CityMap({
         </div>
       </div>
       <div className="map-corner-pill">
-        {data.city ?? 'Hyderabad'} · <b>{data.stations.length} stations</b>
-        {data.selected && (
+        {weather ? (
+          data.stations.length ? (
+            '● Location · ■ Station'
+          ) : (
+            'Location pins'
+          )
+        ) : (
+          <>
+            {data.city ?? 'Hyderabad'} ·{' '}
+            <b>{data.stations.length} demo stations</b>
+          </>
+        )}
+        {!weather && data.selected && (
           <>
             {' · '}
             {data.stations.find((s) => s.id === data.selected)?.name ??
@@ -349,7 +401,7 @@ export function CityMap({
         >
           +
         </button>
-        <button aria-label="Reset zoom" onClick={() => setZoom(1)}>
+        <button aria-label={zoom + '× · Reset zoom'} onClick={() => setZoom(1)}>
           {zoom}×
         </button>
         <button
@@ -404,7 +456,8 @@ export function Diagnosis({ data }: { data: Dashboard }) {
           Severity <b>{inv.severity}/100</b>
         </span>
         <span>
-          Rule confidence <b>{inv.confidence ? inv.confidence + '%' : '—'}</b>
+          Heuristic confidence estimate{' '}
+          <b>{inv.confidence ? inv.confidence + '/100' : '—'}</b>
         </span>
       </div>
       {model && (
@@ -421,9 +474,7 @@ export function Diagnosis({ data }: { data: Dashboard }) {
                 : `${model.score} / 100`}
             </b>
             <p>
-              {inv.severity === 0
-                ? `Anomaly index ${model.score}/100 · `
-                : ''}
+              {inv.severity === 0 ? `Anomaly index ${model.score}/100 · ` : ''}
               Compared with {model.reference_size} simulated normal windows
             </p>
           </div>

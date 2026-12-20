@@ -11,6 +11,8 @@ from time import perf_counter
 from urllib.parse import parse_qs, urlparse
 
 from engine import CHANNELS, detect
+from locations import Unavailable, coordinates, estimate, search
+from stations import nearby
 from cities import CITIES, network
 from evidence import explain, fit
 from weather import current_weather
@@ -59,7 +61,13 @@ REFERENCE = [
 
 def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times=None):
     started = perf_counter()
-    findings = {sid: detect(rows, [other for key, other in histories.items() if key != sid]) for sid, rows in histories.items()}
+    # Grid estimates and legacy uploads lack verified station provenance.
+    demo = sites is None and times is None
+    findings = {
+        sid: detect(rows, [other for key, other in histories.items() if key != sid])
+        if demo else None
+        for sid, rows in histories.items()
+    }
     stations, alerts = [], []
     names = {sid: (name, lat, lng) for sid, name, lat, lng in (sites or network(city, STATIONS))}
     if times is None:
@@ -67,6 +75,13 @@ def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times
         times = [now - timedelta(seconds=interval*i) for i in reversed(range(len(next(iter(histories.values())))))]
     for sid, finding in findings.items():
         name, lat, lng = names[sid]
+        if finding is None:
+            stations.append(dict(id=sid, name=name if sites else sid,
+                                 lat=lat if sites else None, lng=lng if sites else None,
+                                 kind="model point" if sites else "upload channel",
+                                 health=None, status="Unverified", anomaly="Insufficient data",
+                                 readings=histories[sid][-1], last_seen=now.strftime("%H:%M:%S UTC")))
+            continue
         fault = finding.score > 0 and not finding.weather_event
         status = "Critical" if fault and finding.score >= 85 else "Watch" if fault else "Healthy"
         stations.append(dict(id=sid, name=name, health=100 - finding.score if fault else 100, status=status,
@@ -80,7 +95,7 @@ def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times
     alerts.sort(key=lambda alert: alert["score"], reverse=True)
     for alert in alerts:
         del alert["score"]
-    sid = selected or max(findings, key=lambda key: findings[key].score)
+    sid = selected or (max(findings, key=lambda key: findings[key].score) if demo else next(iter(histories)))
     finding = findings[sid]
     series = []
     imputed = []
@@ -98,12 +113,10 @@ def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times
                 value = median(peers) if peers else fallback[-1] if fallback else None
                 imputed.append({"time": row["time"], "channel": key, "available": value is not None})
             # Keep the frontend's chart contract numeric; an unavailable value is flagged in metadata.
-            row[key] = round(value, 2) if value is not None else 0
+            row[key] = round(value, 2) if value is not None else (0 if demo else None)
         series.append(row)
     healthy = sum(station["status"] == "Healthy" for station in stations)
-    classification = "Genuine weather event" if finding.weather_event else "Likely sensor fault" if finding.score else "Normal conditions"
-    maintenance = "Monitor weather conditions" if finding.weather_event else "No maintenance needed" if not finding.score else f"Inspect {finding.channel or 'station communications'} within {'4' if finding.score >= 85 else '24'} hours"
-    return dict(city=city, selected=sid, evidence=explain(histories, sid, REFERENCE),
+    result = dict(city=city, selected=sid, evidence=explain(histories, sid, REFERENCE) if demo else None,
                 cities=[
                     dict(name=name, lat=info["lat"], lng=info["lng"], state=info["state"])
                     for name, info in CITIES.items()
@@ -111,9 +124,17 @@ def dashboard(histories, now, city="Hyderabad", selected=None, sites=None, times
                 updated_at=now.strftime("%d %b %Y, %H:%M:%S UTC"),
                 summary=dict(stations=len(stations), healthy=healthy, attention=len(stations)-healthy, anomalies=len(alerts), edge_latency=round((perf_counter() - started)*1000, 2)),
                 readings={key: series[-1][key] for key in CHANNELS}, series=series, stations=stations, alerts=alerts, imputed=imputed,
-                investigation=dict(station=f"{sid} · {names[sid][0]}", classification=classification, fault=finding.fault,
+                investigation=None)
+    if finding is None:
+        result.update(investigation=None, assessment="Insufficient data")
+        result["summary"].update(healthy=None, attention=None, anomalies=None)
+        return result
+    classification = "Genuine weather event" if finding.weather_event else "Likely sensor fault" if finding.score else "Normal conditions"
+    maintenance = "Monitor weather conditions" if finding.weather_event else "No maintenance needed" if not finding.score else f"Inspect {finding.channel or 'station communications'} within {'4' if finding.score >= 85 else '24'} hours"
+    result["investigation"] = dict(station=f"{sid} · {names[sid][0]}", classification=classification, fault=finding.fault,
                                    severity=finding.score, confidence=finding.confidence, reason=finding.reason,
-                                   contributions=finding.contributions, maintenance=maintenance, weather_event=finding.weather_event))
+                                   contributions=finding.contributions, maintenance=maintenance, weather_event=finding.weather_event)
+    return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -131,6 +152,18 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/api/health":
             return self.send_json(200, {"status": "ok"})
+        if url.path in ("/api/locations", "/api/weather", "/api/stations"):
+            params = parse_qs(url.query, keep_blank_values=True)
+            try:
+                if url.path == "/api/locations":
+                    return self.send_json(200, search(params.get("q", [None])[0]))
+                point = coordinates(params["lat"][0], params["lng"][0])
+                load = estimate if url.path == "/api/weather" else nearby
+                return self.send_json(200, load(*point))
+            except (KeyError, ValueError):
+                return self.send_json(400, {"error": "Invalid location or search term"})
+            except Unavailable:
+                return self.send_json(503, {"error": "Provider unavailable"})
         if url.path != "/api/dashboard":
             return self.send_json(404, {"error": "Unknown endpoint"})
         query = parse_qs(url.query)

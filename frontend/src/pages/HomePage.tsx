@@ -241,23 +241,7 @@ export function HomePage({ page = 'Overview' }: { page?: string }) {
               <h2>{data.city ?? 'Hyderabad'}</h2>
               <div className="hero-meta">
                 <p>Sample · {data.updated_at}</p>
-                {data.data_source === 'weather' ? (
-                  <a
-                    className="provider"
-                    href="https://open-meteo.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open-Meteo ↗ · 15 min regional estimates
-                  </a>
-                ) : (
-                  <p>
-                    {data.weather_unavailable ? 'Weather unavailable · ' : ''}
-                    {data.data_source === 'live'
-                      ? 'Uploaded station readings'
-                      : 'Simulation · 10 s updates'}
-                  </p>
-                )}
+                <p>Simulation · {data.scenario ? '10 s updates' : 'Saved demo'}</p>
               </div>
             </div>
             <div className="metrics-bento">
